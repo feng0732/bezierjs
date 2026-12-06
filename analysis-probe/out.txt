@@ -1,0 +1,366 @@
+
+=== A. legal high-order 2D point[] (5 pts) ===
+order= 4 dims= [ 'x', 'y' ] dimlen= 2 _3d= false coordlen-path points.length= 5
+points= [{"x":0,"y":0},{"x":0,"y":1},{"x":1,"y":1},{"x":1,"y":2},{"x":2,"y":2}]
+b2.get(0.5) => {
+  "x": 0.75,
+  "y": 1.25,
+  "t": 0.5
+}
+b2.get(0) [reference?] => {
+  "sameRef": true,
+  "p": {
+    "x": 0,
+    "y": 0,
+    "t": 0
+  }
+}
+b2.get(1) [reference?] => {
+  "sameRef": true,
+  "p": {
+    "x": 2,
+    "y": 2,
+    "t": 1
+  }
+}
+independent Bernstein midpoint: { x: 0.75, y: 1.25 }
+
+=== B. legal high-order 3D point[] (6 pts with z) ===
+order= 5 dims= [ 'x', 'y', 'z' ] _3d= true
+points= [{"x":0,"y":0,"z":10},{"x":0,"y":1,"z":11},{"x":1,"y":1,"z":12},{"x":1,"y":2,"z":13},{"x":2,"y":2,"z":14},{"x":2,"y":3,"z":15}]
+b3.get(0.5) => {
+  "x": 1,
+  "y": 1.5,
+  "t": 0.5
+}
+b3.toString() => "[0/0/10, 0/1/11, 1/1/12, 1/2/13, 2/2/14, 2/3/15]"
+
+=== C. rational branch via setRatios ===
+quadratic ratios [1,2,1] get(0.5) => {
+  "x": 1,
+  "y": 0.6666666666666666,
+  "z": false,
+  "t": 0.5
+}
+quadratic ratios get(0.25) => {
+  "x": 0.6363636363636364,
+  "y": 0.5454545454545454,
+  "z": false,
+  "t": 0.25
+}
+cubic ratios all 1 get(0.5) vs normal => {
+  "normal": {
+    "x": 1.5,
+    "y": 1.5,
+    "t": 0.5
+  },
+  "rat": {
+    "x": 1.5,
+    "y": 1.5,
+    "z": false,
+    "t": 0.5
+  }
+}
+setRatios wrong length on high-order => THREW: Error: incorrect number of ratio values
+   at at file:///srv/fb2/feng0732/0481-bezierjs-10-96484844/analysis-probe/probe.mjs:71:5
+
+=== C2. HIGH-ORDER + ratios (5 pts, 5 weights) ===
+hq.ratios= [1,2,3,2,1] hq._3d= false order= 4
+hq.get(0.5) [computeWithRatios no order>=4 branch] => "<undefined>"
+hq.getLUT(10) [calls compute then sets p.t] => THREW: TypeError: Cannot set properties of undefined (setting 't')
+   at at file:///srv/fb2/feng0732/0481-bezierjs-10-96484844/analysis-probe/probe.mjs:82:62
+hq.toString() [still works, uses this.points only] => "[0/0, 1/1, 2/-1, 3/1, 4/0]"
+hq.bbox() [extrema -> dpoints; getminmax -> curve.get] => THREW: TypeError: Cannot read properties of undefined (reading 'x')
+   at at Bezier.<anonymous> (file:///srv/fb2/feng0732/0481-bezierjs-10-96484844/src/bezier.js:508:27)
+
+=== C3. high-order 3D + ratios ===
+hq3.get(0.5) => "<undefined>"
+
+=== D. homogeneous-style points {x,y,w} (weight in 3rd slot, no z) ===
+new Bezier([{x:0,y:0,w:1},...]) => {
+  "order": 4,
+  "_3d": false,
+  "dims": [
+    "x",
+    "y"
+  ],
+  "points": [
+    {
+      "x": 0,
+      "y": 0
+    },
+    {
+      "x": 1,
+      "y": 1
+    },
+    {
+      "x": 2,
+      "y": 0
+    },
+    {
+      "x": 3,
+      "y": 1
+    },
+    {
+      "x": 4,
+      "y": 0
+    }
+  ],
+  "getHalf": {
+    "x": 2,
+    "y": 0.5,
+    "t": 0.5
+  }
+}
+
+=== E1. mixed: first point HAS z, later points lack z (5-point net) ===
+mixed z-first => {
+  "order": 4,
+  "_3d": true,
+  "dims": [
+    "x",
+    "y",
+    "z"
+  ],
+  "points": [
+    {
+      "x": 0,
+      "y": 0,
+      "z": 10
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 1
+    },
+    {
+      "x": 1,
+      "y": 12,
+      "z": 1
+    },
+    {
+      "x": 2,
+      "y": 2,
+      "z": 2
+    },
+    {
+      "x": 14,
+      "y": "<undefined>",
+      "z": "<undefined>"
+    }
+  ],
+  "toString": "[0/0/10, 0/1/1, 1/12/1, 2/2/2, 14/undefined]"
+}
+
+=== E2. mixed: first point LACKS z, later points have z ===
+mixed z-later => {
+  "order": 5,
+  "_3d": false,
+  "dims": [
+    "x",
+    "y"
+  ],
+  "points": [
+    {
+      "x": 0,
+      "y": 0
+    },
+    {
+      "x": 0,
+      "y": 1
+    },
+    {
+      "x": 11,
+      "y": 1
+    },
+    {
+      "x": 1,
+      "y": 1
+    },
+    {
+      "x": 2,
+      "y": 13
+    },
+    {
+      "x": 2,
+      "y": 2
+    }
+  ],
+  "toString": "[0/0, 0/1, 11/1, 1/1, 2/13, 2/2]",
+  "mid": {
+    "x": 4.125,
+    "y": 2.875,
+    "t": 0.5
+  }
+}
+
+=== E3. mixed within a low-order call: cubic 4 pts, one z ===
+cubic-like 4 pts with z only on p1 => {
+  "order": 2,
+  "_3d": true,
+  "points": [
+    {
+      "x": 0,
+      "y": 0,
+      "z": 1
+    },
+    {
+      "x": 0,
+      "y": 5,
+      "z": 2
+    },
+    {
+      "x": 1,
+      "y": 3,
+      "z": 1
+    }
+  ],
+  "mid": {
+    "x": 0.25,
+    "y": 3.25,
+    "t": 0.5,
+    "z": 1.5
+  }
+}
+
+=== F1. new Bezier([]) ===
+empty array => THREW: TypeError: Cannot read properties of undefined (reading 'x')
+   at at new Bezier (file:///srv/fb2/feng0732/0481-bezierjs-10-96484844/src/bezier.js:86:27)
+
+=== F2. new Bezier() no args ===
+no args => THREW: Error: Only new Bezier(point[]) is accepted for 4th and higher order curves
+   at at file:///srv/fb2/feng0732/0481-bezierjs-10-96484844/analysis-probe/probe.mjs:142:23
+
+=== F3. new Bezier(null) ===
+null => THREW: TypeError: Cannot read properties of null (reading 'x')
+   at at Array.forEach (<anonymous>)
+
+=== F4. singleton point net ===
+one point object => THREW: TypeError: Cannot read properties of undefined (reading 'x')
+   at at Bezier.computedirection (file:///srv/fb2/feng0732/0481-bezierjs-10-96484844/src/bezier.js:210:25)
+
+=== F5. degenerate high-order: all points identical ===
+5 coincident points => {
+  "order": 4,
+  "_linear": false,
+  "points": [
+    {
+      "x": 5,
+      "y": 5,
+      "t": 0
+    },
+    {
+      "x": 5,
+      "y": 5
+    },
+    {
+      "x": 5,
+      "y": 5
+    },
+    {
+      "x": 5,
+      "y": 5
+    },
+    {
+      "x": 5,
+      "y": 5,
+      "t": 1
+    }
+  ],
+  "getHalf": {
+    "x": 5,
+    "y": 5,
+    "t": 0.5
+  },
+  "get0": {
+    "x": 5,
+    "y": 5,
+    "t": 0
+  },
+  "get1": {
+    "x": 5,
+    "y": 5,
+    "t": 1
+  }
+}
+
+=== F6. degenerate collinear high-order ===
+5 collinear points (unequal spacing) => {
+  "_linear": true,
+  "mid": {
+    "x": 2.75,
+    "y": 2.75,
+    "t": 0.5
+  }
+}
+
+=== G1. array-of-arrays nested points [[x,y],...] ===
+nested arrays 5 pairs => THREW: TypeError: Cannot read properties of undefined (reading 'x')
+   at at new Bezier (file:///srv/fb2/feng0732/0481-bezierjs-10-96484844/src/bezier.js:86:27)
+
+=== G2. nested arrays with triples [[x,y,z],...] ===
+nested arrays 5 triples => THREW: TypeError: Cannot read properties of undefined (reading 'x')
+   at at new Bezier (file:///srv/fb2/feng0732/0481-bezierjs-10-96484844/src/bezier.js:86:27)
+
+=== G3. nested: points that are Bezier instances ===
+array of Bezier curves as 'points' => THREW: TypeError: Cannot read properties of undefined (reading 'x')
+   at at new Bezier (file:///srv/fb2/feng0732/0481-bezierjs-10-96484844/src/bezier.js:86:27)
+
+=== H. flat numeric args (legacy low-order call shapes) ===
+linear 4 args => THREW: Error: Only new Bezier(point[]) is accepted for 4th and higher order curves
+   at at file:///srv/fb2/feng0732/0481-bezierjs-10-96484844/analysis-probe/probe.mjs:179:41
+quadratic 6 args => {
+  "order": 2,
+  "_3d": 0,
+  "mid": {
+    "x": 1,
+    "y": 1,
+    "t": 0.5
+  }
+}
+cubic 8 args => {
+  "order": 3,
+  "_3d": 0
+}
+3D quadratic 9 args => {
+  "order": 2,
+  "_3d": true,
+  "mid": {
+    "x": 1,
+    "y": 0.5,
+    "t": 0.5,
+    "z": 1
+  }
+}
+3D cubic 12 args => {
+  "order": 3,
+  "_3d": true,
+  "mid": {
+    "x": 1.5,
+    "y": 1.5,
+    "t": 0.5,
+    "z": 1.5
+  }
+}
+high-order as flat 10 numeric args (should throw explicit) => THREW: Error: Only new Bezier(point[]) is accepted for 4th and higher order curves
+   at at file:///srv/fb2/feng0732/0481-bezierjs-10-96484844/analysis-probe/probe.mjs:184:74
+single point-array with coordlen<=4 but weird length? [{x:1}] only x => THREW: TypeError: Cannot read properties of undefined (reading 'x')
+   at at Bezier.computedirection (file:///srv/fb2/feng0732/0481-bezierjs-10-96484844/src/bezier.js:210:25)
+
+=== I. rational degenerate denominator ===
+quadratic ratios [0,1,1] at t=0 (r0=0 -> d=0) => {
+  "x": null,
+  "y": null,
+  "z": false,
+  "t": 0
+}
+setRatios wrong length throws => THREW: Error: incorrect number of ratio values
+   at at file:///srv/fb2/feng0732/0481-bezierjs-10-96484844/analysis-probe/probe.mjs:199:5
+
+=== J. PolyBezier edge cases ===
+new PolyBezier() => {
+  "curves": [],
+  "_3d": false
+}
+new PolyBezier([]) then bbox() => THREW: TypeError: Cannot read properties of undefined (reading '_3d')
+   at at file:///srv/fb2/feng0732/0481-bezierjs-10-96484844/analysis-probe/probe.mjs:206:58
